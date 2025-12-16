@@ -44,4 +44,14 @@ public class DeudaRestController {
         return sicService.consultarIdCreditosMorosos0(CreditoONumeroCuenta);
     }
 	
+	
+	
+	@GetMapping(value = "/datosPorLote/{idLotes}")  
+    public ResponseModel obtenerRespuestaDelProcedimiento(@PathVariable String idLotes) {  
+        return sicService.obtenerRespuestaDelProcedimiento(idLotes);  
+    }
+	
+	
+	
+	
 }

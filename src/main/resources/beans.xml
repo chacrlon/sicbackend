@@ -13,17 +13,13 @@
     <!--     PARA USAR LOCAL EN EL BANCO -->
 
     <!-- Configuración del DataSource para GIOM -->
-    <bean id="dataSourceGiom" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
-        <property name="driverClassName" value="oracle.jdbc.driver.OracleDriver"/>
-        <property name="url" value="jdbc:oracle:thin:@sun2231d.banvendes.corp:1536/GIOMD.banvendes.corp"/>
-        <property name="username" value="GIOM"/>
-        <property name="password" value="giom_26"/>
-    </bean>
+<!--    <bean id="dataSourceGiom" class="org.springframework.jdbc.datasource.DriverManagerDataSource">-->
+<!--        <property name="driverClassName" value="oracle.jdbc.driver.OracleDriver"/>-->
+<!--        <property name="url" value="jdbc:oracle:thin:@sun2231d.banvendes.corp:1536/GIOMD.banvendes.corp"/>-->
+<!--        <property name="username" value="GIOM"/>-->
+<!--        <property name="password" value="giom_26"/>-->
+<!--    </bean>-->
 
-    <!-- Creación de JdbcTemplate para GIOM -->
-    <bean id="jdbctemplateSic" class="org.springframework.jdbc.core.JdbcTemplate">
-        <property name="dataSource" ref="dataSourceGiom"/>
-    </bean>
 
 
 
@@ -35,19 +31,26 @@
 -->
         <!-- WEBLOGIC CONEXION COMENTAR PARA TOMCAT -->
 
-<!--    <jee:jndi-lookup id="dataSourceGiom"-->
-<!--                     jndi-name="jdbc/giom"-->
-<!--                     expected-type="javax.sql.DataSource" />-->
+    <jee:jndi-lookup id="dataSourceGiom"
+                     jndi-name="jdbc/giom"
+                     expected-type="javax.sql.DataSource" />
 
 
 <!--    <jee:jndi-lookup id="dataSourceSgu"-->
 <!--                        jndi-name="jdbc/sgu"-->
 <!--                        expected-type="javax.sql.DataSource" />-->
-    
+
 
 <!--    PARA EL SISTEMA SGU-->
    <!--   <bean id="jdbctemplateSgu" class="org.springframework.jdbc.core.JdbcTemplate">
         <property name="dataSource" ref="dataSourceSgu"></property>
     </bean>
 >-->
+
+
+    <!-- Creación de JdbcTemplate para GIOM -->
+    <bean id="jdbctemplateSic" class="org.springframework.jdbc.core.JdbcTemplate">
+        <property name="dataSource" ref="dataSourceGiom"/>
+    </bean>
+
 </beans>

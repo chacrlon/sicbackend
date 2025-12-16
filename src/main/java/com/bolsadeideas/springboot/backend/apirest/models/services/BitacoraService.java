@@ -4,14 +4,18 @@ import com.banvenez.scbdvservicios.dto.BitacoraDTO;
 import com.bolsadeideas.springboot.backend.apirest.models.dao.SicDao;
 import com.bolsadeideas.springboot.backend.apirest.models.entity.ResponseModel;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.Date;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 public class BitacoraService {
-	   @Autowired  
-	    SicDao bitacoraDao;  
+	
+	@Autowired
+    SicDao bitacoraDao; 
 
 	     public ResponseModel insertarBitacora(BitacoraDTO datos) {  
 	        ResponseModel responseModel = new ResponseModel();  
@@ -30,4 +34,37 @@ public class BitacoraService {
 	        }  
 	        return responseModel;  
 	    }  
+	     
+	     
+	 	public ResponseModel consultarTodo() {
+		    ResponseModel responseModel = new ResponseModel();
+		    responseModel = bitacoraDao.consultarTodo();
+		    return responseModel;
+		}
+	     
+
+	     public ResponseModel consultarPorFechas(Date fechaInicio, Date fechaFin) {
+	    	    ResponseModel response = new ResponseModel();
+	    	    
+	    	    if (fechaInicio == null || fechaFin == null) {
+	    	        response.setCode(9999);
+	    	        response.setStatus(400);
+	    	        response.setMessage("Las fechas no pueden ser nulas");
+	    	        return response;
+	    	    }
+	    	    
+	    	    if (fechaInicio.after(fechaFin)) {
+	    	        response.setCode(9999);
+	    	        response.setStatus(400);
+	    	        response.setMessage("La fecha de inicio no puede ser posterior a la fecha fin");
+	    	        return response;
+	    	    }
+	    	    
+	    	    return bitacoraDao.consultarPorFechas(fechaInicio, fechaFin);
+	    	}
+	     
+
+	    	public ResponseModel consultarPorPalabra(String palabra) {
+	    	    return bitacoraDao.consultarPorPalabra(palabra);
+	    	}
 	}  

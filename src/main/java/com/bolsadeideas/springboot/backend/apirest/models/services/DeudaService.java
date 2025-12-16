@@ -50,5 +50,11 @@ public class DeudaService {
 
 	    return sicDao.consultarCreditosMorososPorIdClienteONumeroCuenta(CreditoONumeroCuenta);
 	}
+	
+	
+	 public ResponseModel obtenerRespuestaDelProcedimiento(String idLotes) {  
+	        log.info("Begin consultar en el Service");  
+	        return sicDao.obtenerRespuestaDelProcedimiento(idLotes);  
+	    }
 
 }

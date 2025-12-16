@@ -16,6 +16,7 @@ public class CobradorRowMapper implements RowMapper<CobradorDTO> {
         cobrador.setFinal_time(rs.getTime("final_time"));
         cobrador.setStatus(rs.getString("status"));
         cobrador.setPriority(rs.getInt("priority"));
+        //cobrador.setCollection_type(rs.getString("collection_type"));
         return cobrador;
     }
     
