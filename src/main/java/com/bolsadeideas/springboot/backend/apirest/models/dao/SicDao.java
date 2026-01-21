@@ -587,22 +587,25 @@ public class SicDao {
 					.withProcedureName("PKG_COLLECTOR.INSERTAR_COBRADOR")
 					.withoutProcedureColumnMetaDataAccess()
 					.declareParameters(
+							new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER), // Nuevo parámetro
 							new SqlParameter("P_NOMBRE", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_INICIAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),
 							new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
-							new SqlParameter("SCHEMA", OracleTypes.NUMBER),
+							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR), // Nuevo parámetro
 							new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
 							new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
 					);
 
 			MapSqlParameterSource inputMap = new MapSqlParameterSource();
+			inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id()); // Nuevo
 			inputMap.addValue("P_NOMBRE", datos.getCollector_name());
 			inputMap.addValue("P_HORA_INICIAL", datos.getStart_time());
 			inputMap.addValue("P_HORA_FINAL", datos.getFinal_time());
 			inputMap.addValue("P_ESTATUS", datos.getStatus());
 			inputMap.addValue("P_PRIORITY", datos.getPriority());
+			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type()); // Nuevo
 
 			Map<String, Object> resultMap = jdbcCall.execute(inputMap);
 			String cod_retorno = (String) resultMap.get("COD_RET");
@@ -612,9 +615,13 @@ public class SicDao {
 				response.setCode(1000);
 				response.setStatus(200);
 				response.setMessage(desc_retorno);
+			} else if (cod_retorno.equals("5001")) {
+				response.setCode(5001);
+				response.setMessage(desc_retorno);
+				response.setStatus(409); // Conflict - ID duplicado
 			} else {
 				response.setCode(1001);
-				response.setMessage("Cobrador registrado correctamente");
+				response.setMessage("Error al registrar cobrador");
 				response.setStatus(204);
 			}
 
@@ -672,30 +679,34 @@ public class SicDao {
 	}
 
 
-	public ResponseModel actualizarCobrador(CobradorDTO datos) {
+	public ResponseModel actualizarCobrador(Long idOriginal, CobradorDTO datos) {
 		ResponseModel response = new ResponseModel();
 		try {
 			SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
 					.withProcedureName("PKG_COLLECTOR.ACTUALIZAR_COBRADOR")
 					.withoutProcedureColumnMetaDataAccess()
 					.declareParameters(
-							new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER),
+							new SqlParameter("P_ID_COBRADOR_ORIGINAL", OracleTypes.NUMBER),
+							new SqlParameter("P_ID_COBRADOR_NUEVO", OracleTypes.NUMBER),
 							new SqlParameter("P_NOMBRE", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_INICIAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),
 							new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
+							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR),
 							new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
 							new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
 					);
 
 			MapSqlParameterSource inputMap = new MapSqlParameterSource();
-			inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id());
+			inputMap.addValue("P_ID_COBRADOR_ORIGINAL", idOriginal);  // ID original (3)
+			inputMap.addValue("P_ID_COBRADOR_NUEVO", datos.getCollector_id()); // Nuevo ID (4)
 			inputMap.addValue("P_NOMBRE", datos.getCollector_name());
 			inputMap.addValue("P_HORA_INICIAL", datos.getStart_time());
 			inputMap.addValue("P_HORA_FINAL", datos.getFinal_time());
 			inputMap.addValue("P_ESTATUS", datos.getStatus());
 			inputMap.addValue("P_PRIORITY", datos.getPriority());
+			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type());
 
 			Map<String, Object> resultMap = jdbcCall.execute(inputMap);
 			String cod_retorno = (String) resultMap.get("COD_RET");
@@ -705,9 +716,13 @@ public class SicDao {
 				response.setCode(1000);
 				response.setStatus(200);
 				response.setMessage(desc_retorno);
+			} else if (cod_retorno.equals("5003")) {
+				response.setCode(5003);
+				response.setMessage(desc_retorno);
+				response.setStatus(409);
 			} else {
 				response.setCode(1001);
-				response.setMessage("Error al actualizar el cobrador con ID " + datos.getCollector_id());
+				response.setMessage(desc_retorno);
 				response.setStatus(204);
 			}
 

@@ -41,13 +41,13 @@ public class CobradorRestController {
     @GetMapping(value = "/mostrarcobradores")  
     public ResponseModel mostrarCobradores() {  
         return cobradorService.mostrarCobradores();  
-    }  
+    }
 
-    @PutMapping(value = "/actualizarcobrador/{collector_id}")  
-    public ResponseModel actualizarCobrador(@RequestBody CobradorDTO datos, @PathVariable Long collector_id) {	        
-        datos.setCollector_id(collector_id);  
-        return cobradorService.actualizarCobrador(datos);  
-    }  
+    @PutMapping(value = "/actualizarcobrador/{id_original}")
+    public ResponseModel actualizarCobrador(@RequestBody CobradorDTO datos, @PathVariable Long id_original) {
+        // No sobrescribas el ID del DTO - mantén el nuevo ID que viene en el JSON
+        return cobradorService.actualizarCobrador(id_original, datos);
+    }
 
     @DeleteMapping(value = "/eliminarcobrador/{collector_id}")  
     public ResponseModel eliminarCobrador(@RequestBody CobradorDTO datos, @PathVariable Long collector_id) {  
