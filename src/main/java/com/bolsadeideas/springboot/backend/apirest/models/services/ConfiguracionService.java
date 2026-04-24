@@ -1,6 +1,7 @@
 package com.bolsadeideas.springboot.backend.apirest.models.services;
 
 import com.banvenez.scbdvservicios.dto.ConfiguracionDTO;
+import com.banvenez.scbdvservicios.dto.PageResponse;
 import com.bolsadeideas.springboot.backend.apirest.models.dao.SicDao;
 import com.bolsadeideas.springboot.backend.apirest.models.entity.ResponseModel;
 import lombok.extern.slf4j.Slf4j;
@@ -30,11 +31,9 @@ public class ConfiguracionService {
         }
         return responseModel;
     }
-
-    public ResponseModel mostrarTodasConfiguraciones() {
-        ResponseModel responseModel = new ResponseModel();
-        responseModel = sicDao.mostrarTodasConfiguraciones();
-        return responseModel;
+    
+    public ResponseModel mostrarTodasConfiguraciones(String descValor) {
+        return sicDao.mostrarTodasConfiguraciones(descValor);
     }
 
     public ResponseModel actualizarConfiguracion(ConfiguracionDTO datos) {
@@ -69,6 +68,10 @@ public class ConfiguracionService {
         }
         return responseModel;
     }
+    
+    public ResponseModel obtenerConfiguracionPorId(Long id) {
+        return sicDao.obtenerConfiguracionPorId(id);
+    }
 
     public ResponseModel buscarPorModulo(String modulo) {
         ResponseModel responseModel = new ResponseModel();
@@ -83,4 +86,9 @@ public class ConfiguracionService {
         }
         return responseModel;
     }
+    
+    public PageResponse buscarConfiguracionesPaginado(String descValor, String modulo, int page, int pageSize) {
+        return sicDao.buscarConfiguracionesPaginado(descValor, modulo, page, pageSize);
+    }
+    
 }

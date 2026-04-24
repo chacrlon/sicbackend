@@ -17,13 +17,13 @@ import com.banvenez.scbdvservicios.dto.CobradorDTO;
 import com.bolsadeideas.springboot.backend.apirest.models.entity.ResponseModel;  
 import com.bolsadeideas.springboot.backend.apirest.models.services.CobradorService;
 
-@CrossOrigin(origins = "*")  // Permitir solicitudes desde Angular
+@CrossOrigin(origins = "*")
 @RestController  
 @RequestMapping("/api")  
 public class CobradorRestController {  
 
     @Autowired  
-    private CobradorService cobradorService;  // Renombrado por claridad  
+    private CobradorService cobradorService;
 
     @PostMapping("/processUser")  
     public ResponseEntity<String> processUser(@RequestBody Map<String, String> requestBody) {  

@@ -1,0 +1,63 @@
+=== ANALIZANDO PROYECTO SPRING BOOT ===
+Ruta del proyecto: D:\Documents and Settings\CT25174\Desktop\spring-boot-backend-apirest
+
+📄 Archivos de configuración encontrados:
+   D:\Documents and Settings\CT25174\Desktop\spring-boot-backend-apirest\src\main\resources\application.properties
+   D:\Documents and Settings\CT25174\Desktop\spring-boot-backend-apirest\target\classes\application.properties
+   D:\Documents and Settings\CT25174\Desktop\spring-boot-backend-apirest\target\spring-boot-backend-apirest-0.0.1-SNAPSHOT\WEB-INF\classes\application.properties
+
+=== CONTROLADORES REST ENCONTRADOS ===
+
+📁 Clase: BitacoraController
+   Ruta base: /api
+   Endpoints:
+      POST   /insertarbitacora
+      GET    /consultartodo
+      GET    /consultarporfechas
+      GET    /consultarporpalabra
+      REQUEST (any) /api
+
+📁 Clase: CobradorRestController
+   Ruta base: /api
+   Endpoints:
+      POST   /insertarcobrador
+      POST   /processUser
+      GET    /mostrarcobradores
+      PUT    /actualizarcobrador/{id_original}
+      DELETE /eliminarcobrador/{collector_id}
+      REQUEST (any) /api
+
+📁 Clase: ConfiguracionRestController
+   Ruta base: /api
+   Endpoints:
+      POST   /insertarconfiguracion
+      GET    /mostrarconfiguraciones
+      GET    /buscarconfiguracionbymodulo/{modulo}
+      PUT    /actualizarconfiguracion/{id}
+      DELETE /eliminarconfiguracion/{id}
+      REQUEST (any) /api
+
+📁 Clase: DeudaRestController
+   Ruta base: /api
+   Endpoints:
+      GET    /deuda/morosos
+      GET    /deuda/consultar_moroso/{idClienteONumeroCuenta}
+      GET    /deuda/consultar_moroso2/{idClienteONumeroCuenta}
+      GET    /credito/morosos
+      GET    /credito/consultar_moroso/{CreditoONumeroCuenta}
+      GET    /datosPorLote/{idLotes}
+      REQUEST (any) /api
+
+📁 Clase: EstadisticasRestController
+   Ruta base: /api
+   Endpoints:
+      GET    /estadistica
+      GET    /estadistica2pic
+      GET    /estadistica2pcp
+      REQUEST (any) /api
+
+📁 Clase: SpringBootBackendApirestApplication
+   Ruta base: /
+   Endpoints:
+
+=== FIN DEL ANÁLISIS ===

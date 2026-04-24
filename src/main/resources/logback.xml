@@ -13,7 +13,7 @@
     <springProfile name="prod">
 
         <appender name="FILE-ROLLING" class="ch.qos.logback.core.rolling.RollingFileAppender">
-            <file>/home/administrator/Oracle/Middleware/Oracle_Home/user_projects/domains/java_domain/servers/AdminServer/upload/giom.log</file>
+            <file>/oracle/Middleware/oracle_home/intranet/logs/giom.log</file>
 
             <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
                 <fileNamePattern>logs/archived/app.%d{yyyy-MM-dd}.%i.log</fileNamePattern>

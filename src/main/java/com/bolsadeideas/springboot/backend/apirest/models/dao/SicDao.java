@@ -7,7 +7,7 @@ import com.bolsadeideas.springboot.backend.apirest.models.entity.ResponseModel;
 import lombok.extern.slf4j.Slf4j;
 
 import oracle.jdbc.internal.OracleTypes;
-
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.ClassPathXmlApplicationContext;
@@ -47,6 +47,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,6 +70,11 @@ import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.util.EntityUtils;
+
+import org.springframework.jdbc.core.SqlParameter;
+import org.springframework.jdbc.core.SqlOutParameter;
+import java.sql.Types;
+import oracle.jdbc.internal.OracleTypes;
 
 @Slf4j
 @Service
@@ -93,6 +99,62 @@ public class SicDao {
 
 	private static ZipOutputStream zos;
 	
+	// Registrar o actualizar sesión activa
+	// ================== MÉTODOS PARA SESIÓN ÚNICA ==================
+
+	public Map<String, Object> registrarSesion(String codUsuario, String sessionToken) {
+	    SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+	            .withCatalogName("PKG_SESSION")
+	            .withProcedureName("REGISTRAR_SESION");
+	    MapSqlParameterSource in = new MapSqlParameterSource()
+	            .addValue("P_COD_USUARIO", codUsuario)
+	            .addValue("P_SESSION_TOKEN", sessionToken);
+	    return jdbcCall.execute(in);
+	}
+
+	public Map<String, Object> validarSesion(String codUsuario, String sessionToken) {
+	    SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+	            .withCatalogName("PKG_SESSION")
+	            .withProcedureName("VALIDAR_SESION");
+	    MapSqlParameterSource in = new MapSqlParameterSource()
+	            .addValue("P_COD_USUARIO", codUsuario)
+	            .addValue("P_SESSION_TOKEN", sessionToken);
+	    return jdbcCall.execute(in);
+	}
+
+	public Map<String, Object> cerrarSesion(String codUsuario) {
+	    SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+	            .withCatalogName("PKG_SESSION")
+	            .withProcedureName("CERRAR_SESION");
+	    MapSqlParameterSource in = new MapSqlParameterSource()
+	            .addValue("P_COD_USUARIO", codUsuario);
+	    return jdbcCall.execute(in);
+	}
+
+	public Map<String, Object> actualizarActividad(String codUsuario) {
+	    SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+	            .withCatalogName("PKG_SESSION")
+	            .withProcedureName("ACTUALIZAR_ACTIVIDAD");
+	    MapSqlParameterSource in = new MapSqlParameterSource()
+	            .addValue("P_COD_USUARIO", codUsuario);
+	    return jdbcCall.execute(in);
+	}
+	
+	public String obtenerCodUsuarioPorToken(String sessionToken) {
+	    String sql = "SELECT cod_usuario FROM GIOM.SIC_ACTIVE_SESSIONS WHERE session_token = ?";
+	    try {
+	        return jdbcTemplate.queryForObject(sql, String.class, sessionToken);
+	    } catch (EmptyResultDataAccessException e) {
+	        return null;
+	    }
+	}
+	
+	
+	
+	
+	
+	
+
 	public ResponseModel obtenerRespuestaDelProcedimiento(String idLotes) {  
 	    ResponseModel response = new ResponseModel();  
 
@@ -148,6 +210,9 @@ public class SicDao {
 
 	    return response;
 	}
+	
+	
+	
 	
 
 	
@@ -385,200 +450,6 @@ public class SicDao {
 	    return response;
 	}
 	 
-	
-	
-	// ------------------  SIC COBRADORES  ------------------
-	
-	/*
-	public ResponseModel insertarCobrador(CobradorDTO datos) {  
-	    ResponseModel response = new ResponseModel();  
-	    try {  
-	        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)  
-	                .withProcedureName("PKG_COLLECTOR.INSERTAR_COBRADOR")  
-	                .withoutProcedureColumnMetaDataAccess()  
-	                .declareParameters(    
-	                    new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER), // Nuevo parámetro
-	                    new SqlParameter("P_NOMBRE", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_HORA_INICIAL", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
-	                    new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR), // Nuevo parámetro
-	                    new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),  
-	                    new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)  
-	                );  
-
-	        MapSqlParameterSource inputMap = new MapSqlParameterSource();  
-	        inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id()); // Nuevo
-	        inputMap.addValue("P_NOMBRE", datos.getCollector_name());  
-	        inputMap.addValue("P_HORA_INICIAL", datos.getStart_time().toString());  
-	        inputMap.addValue("P_HORA_FINAL", datos.getFinal_time().toString());  
-	        inputMap.addValue("P_ESTATUS", datos.getStatus());  
-	        inputMap.addValue("P_PRIORITY", datos.getPriority());
-	        inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type()); // Nuevo
-
-	        Map<String, Object> resultMap = jdbcCall.execute(inputMap);  
-	        String cod_retorno = (String) resultMap.get("COD_RET");  
-	        String desc_retorno = (String) resultMap.get("DE_RET");  
-
-	        if (cod_retorno.equals("1000")) {  
-	            response.setCode(1000);  
-	            response.setStatus(200);  
-	            response.setMessage(desc_retorno);  
-	        } else {  
-	            response.setCode(Integer.parseInt(cod_retorno));  
-	            response.setMessage(desc_retorno);  
-	            response.setStatus(400);  
-	        }  
-
-	    } catch (Exception e) {  
-	        response.setCode(9999);  
-	        response.setMessage("Error al llamar al procedimiento INSERTAR_COBRADOR: " + e.getMessage());  
-	        response.setStatus(500);  
-	        log.error(e.getMessage(), e);  
-	    }  
-
-	    return response;  
-	}
-
-	public ResponseModel actualizarCobrador(CobradorDTO datos) {  
-	    ResponseModel response = new ResponseModel();  
-	    try {  
-	        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)  
-	                .withProcedureName("PKG_COLLECTOR.ACTUALIZAR_COBRADOR")  
-	                .withoutProcedureColumnMetaDataAccess()  
-	                .declareParameters(  
-	                    new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER),  
-	                    new SqlParameter("P_NOMBRE", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_HORA_INICIAL", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),  
-	                    new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
-	                    new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR), // Nuevo parámetro
-	                    new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),  
-	                    new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)  
-	                );  
-
-	        MapSqlParameterSource inputMap = new MapSqlParameterSource();  
-	        inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id());  
-	        inputMap.addValue("P_NOMBRE", datos.getCollector_name());  
-	        inputMap.addValue("P_HORA_INICIAL", datos.getStart_time().toString());  
-	        inputMap.addValue("P_HORA_FINAL", datos.getFinal_time().toString());  
-	        inputMap.addValue("P_ESTATUS", datos.getStatus());  
-	        inputMap.addValue("P_PRIORITY", datos.getPriority());
-	        inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type()); // Nuevo
-
-	        Map<String, Object> resultMap = jdbcCall.execute(inputMap);  
-	        String cod_retorno = (String) resultMap.get("COD_RET");  
-	        String desc_retorno = (String) resultMap.get("DE_RET");  
-
-	        if (cod_retorno.equals("1000")) {  
-	            response.setCode(1000);  
-	            response.setStatus(200);  
-	            response.setMessage(desc_retorno);  
-	        } else {  
-	            response.setCode(Integer.parseInt(cod_retorno));  
-	            response.setMessage(desc_retorno);  
-	            response.setStatus(400);  
-	        }  
-
-	    } catch (Exception e) {  
-	        response.setCode(9999);  
-	        response.setMessage("Error al llamar al procedimiento ACTUALIZAR_COBRADOR: " + e.getMessage());  
-	        response.setStatus(500);  
-	        log.error(e.getMessage(), e);  
-	    }  
-
-	    return response;  
-	}
-	
-	
-	
-	public ResponseModel mostrarCobradores() {
-	    ResponseModel response = new ResponseModel();
-
-	    try {
-	        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate);
-	        jdbcCall.withProcedureName("PKG_COLLECTOR.MOSTRAR_TODOS_COBRADORES");
-	        jdbcCall.withoutProcedureColumnMetaDataAccess();
-	        jdbcCall.setFunction(false);
-	        jdbcCall.declareParameters(
-	            new SqlOutParameter("P_OUT_DATA", OracleTypes.CURSOR),
-	            new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
-	            new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
-	        );
-
-	        jdbcCall.returningResultSet("P_OUT_DATA", new CobradorRowMapper());
-
-	        Map<String, Object> resultMap = jdbcCall.execute();
-	        List<CobradorDTO> cobradoresList = (List<CobradorDTO>) resultMap.get("P_OUT_DATA");
-	        String codRetorno = (String) resultMap.get("COD_RET");
-	        String descRetorno = (String) resultMap.get("DE_RET");
-
-	        response.setStatus(codRetorno.equals("1000") ? 200 : 500);
-	        response.setCode(Integer.parseInt(codRetorno));
-
-	        if (codRetorno.equals("1000")) {
-	            response.setMessage(descRetorno);
-	            response.setData(cobradoresList);
-	        } else {
-	            response.setMessage("Error en la consulta de cobradores");
-	        }
-
-	    } catch (Exception e) {
-	        log.error(e.getMessage(), e);
-	        response.setStatus(500);
-	        response.setCode(9999);
-	        response.setMessage("Error al consultar cobradores");
-	    }
-
-	    return response;
-	}
-	
-	
-	
-	 public ResponseModel eliminarCobrador(CobradorDTO datos) {
-			ResponseModel response = new ResponseModel();
-			try {
-				SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate);
-				jdbcCall.withProcedureName("PKG_COLLECTOR.ELIMINAR_COBRADOR");
-				jdbcCall.withoutProcedureColumnMetaDataAccess();
-				jdbcCall.setFunction(false);
-				jdbcCall.declareParameters(
-					    new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER),
-					    new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
-					    new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
-					);
-				MapSqlParameterSource inputMap = new MapSqlParameterSource();
-				inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id());
-
-				Map<String, Object> resultMap = jdbcCall.execute(inputMap);
-				String cod_retorno = (String) resultMap.get("COD_RET");
-				String desc_retorno = (String) resultMap.get("DE_RET");
-				log.info("Resultado => {},{}", cod_retorno, desc_retorno);
-				if (cod_retorno.equals("1000")) {
-					response.setCode(1000);
-					response.setStatus(200);
-					response.setCode(Integer.parseInt(cod_retorno));
-					response.setMessage(desc_retorno);
-					return response;
-				} else {
-					response.setCode(1001);
-					response.setMessage("Error al eliminar el registro");
-					response.setStatus(500);
-					return response;
-				}
-			} catch (Exception e) {
-
-				log.error(e.getMessage(), e);
-				response.setCode(9999);
-				response.setMessage("ERROR al llamar al procedimiento ELIMINAR_COBRADOR");
-				response.setStatus(500);
-				return response;
-			}
-		}
-	 
-	 */
 
 	public ResponseModel insertarCobrador(CobradorDTO datos) {
 		ResponseModel response = new ResponseModel();
@@ -587,25 +458,25 @@ public class SicDao {
 					.withProcedureName("PKG_COLLECTOR.INSERTAR_COBRADOR")
 					.withoutProcedureColumnMetaDataAccess()
 					.declareParameters(
-							new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER), // Nuevo parámetro
+							new SqlParameter("P_ID_COBRADOR", OracleTypes.NUMBER),
 							new SqlParameter("P_NOMBRE", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_INICIAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),
 							new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
-							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR), // Nuevo parámetro
+							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.NUMBER), // CAMBIO: Ahora es NUMBER
 							new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
 							new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
 					);
 
 			MapSqlParameterSource inputMap = new MapSqlParameterSource();
-			inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id()); // Nuevo
+			inputMap.addValue("P_ID_COBRADOR", datos.getCollector_id());
 			inputMap.addValue("P_NOMBRE", datos.getCollector_name());
 			inputMap.addValue("P_HORA_INICIAL", datos.getStart_time());
 			inputMap.addValue("P_HORA_FINAL", datos.getFinal_time());
 			inputMap.addValue("P_ESTATUS", datos.getStatus());
 			inputMap.addValue("P_PRIORITY", datos.getPriority());
-			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type()); // Nuevo
+			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollectionTypeNumber()); // Usar el número
 
 			Map<String, Object> resultMap = jdbcCall.execute(inputMap);
 			String cod_retorno = (String) resultMap.get("COD_RET");
@@ -693,20 +564,21 @@ public class SicDao {
 							new SqlParameter("P_HORA_FINAL", OracleTypes.VARCHAR),
 							new SqlParameter("P_ESTATUS", OracleTypes.VARCHAR),
 							new SqlParameter("P_PRIORITY", OracleTypes.NUMBER),
-							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.VARCHAR),
+							new SqlParameter("P_COLLECTION_TYPE", OracleTypes.NUMBER), // CAMBIO: Ahora es NUMBER
 							new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
 							new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
 					);
 
 			MapSqlParameterSource inputMap = new MapSqlParameterSource();
-			inputMap.addValue("P_ID_COBRADOR_ORIGINAL", idOriginal);  // ID original (3)
-			inputMap.addValue("P_ID_COBRADOR_NUEVO", datos.getCollector_id()); // Nuevo ID (4)
+			inputMap.addValue("P_ID_COBRADOR_ORIGINAL", idOriginal);
+			inputMap.addValue("P_ID_COBRADOR_NUEVO", datos.getCollector_id());
 			inputMap.addValue("P_NOMBRE", datos.getCollector_name());
 			inputMap.addValue("P_HORA_INICIAL", datos.getStart_time());
 			inputMap.addValue("P_HORA_FINAL", datos.getFinal_time());
 			inputMap.addValue("P_ESTATUS", datos.getStatus());
 			inputMap.addValue("P_PRIORITY", datos.getPriority());
-			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollection_type());
+			inputMap.addValue("P_COLLECTION_TYPE", datos.getCollectionTypeNumber()); // Usar el número
+
 
 			Map<String, Object> resultMap = jdbcCall.execute(inputMap);
 			String cod_retorno = (String) resultMap.get("COD_RET");
@@ -1041,46 +913,45 @@ public class SicDao {
 		}
 	 
 	 
-	 public ResponseModel mostrarTodasConfiguraciones() {
-		    ResponseModel response = new ResponseModel();
+	// SicDao.java
+	 public ResponseModel mostrarTodasConfiguraciones(String descValor) {
+	     ResponseModel response = new ResponseModel();
+	     try {
+	         SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+	                 .withProcedureName("PKG_SIC_CONFIGURACION.MOSTRAR_TODAS_CONFIGURACIONES")
+	                 .withoutProcedureColumnMetaDataAccess()
+	                 .declareParameters(
+	                     new SqlParameter("P_DESC_VALOR", OracleTypes.VARCHAR),
+	                     new SqlOutParameter("P_OUT_DATA", OracleTypes.CURSOR),
+	                     new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
+	                     new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
+	                 )
+	                 .returningResultSet("P_OUT_DATA", new ConfiguracionRowMapper());
 
-		    try {
-		        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate);
-		        jdbcCall.withProcedureName("PKG_SIC_CONFIGURACION.MOSTRAR_TODAS_CONFIGURACIONES");
-		        jdbcCall.withoutProcedureColumnMetaDataAccess();
-		        jdbcCall.setFunction(false);
-		        jdbcCall.declareParameters(
-		            new SqlOutParameter("P_OUT_DATA", OracleTypes.CURSOR),
-		            new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
-		            new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
-		        );
+	         MapSqlParameterSource inputMap = new MapSqlParameterSource();
+	         inputMap.addValue("P_DESC_VALOR", descValor);
 
-		        jdbcCall.returningResultSet("P_OUT_DATA", new ConfiguracionRowMapper());
+	         Map<String, Object> resultMap = jdbcCall.execute(inputMap);
+	         List<ConfiguracionDTO> configuracionesList = (List<ConfiguracionDTO>) resultMap.get("P_OUT_DATA");
+	         String codRetorno = (String) resultMap.get("COD_RET");
+	         String descRetorno = (String) resultMap.get("DE_RET");
 
-		        Map<String, Object> resultMap = jdbcCall.execute();
-		        List<ConfiguracionDTO> configuracionesList = (List<ConfiguracionDTO>) resultMap.get("P_OUT_DATA");
-		        String codRetorno = (String) resultMap.get("COD_RET");
-		        String descRetorno = (String) resultMap.get("DE_RET");
-
-		        response.setStatus("1000".equals(codRetorno) ? 200 : 500);
-		        response.setCode(Integer.parseInt(codRetorno));
-
-		        if ("1000".equals(codRetorno)) {
-		            response.setMessage(descRetorno);
-		            response.setData(configuracionesList);
-		        } else {
-		            response.setMessage("Error en la consulta de configuraciones");
-		        }
-
-		    } catch (Exception e) {
-		        log.error(e.getMessage(), e);
-		        response.setStatus(500);
-		        response.setCode(9999);
-		        response.setMessage("Error al consultar configuraciones");
-		    }
-
-		    return response;
-		}
+	         response.setStatus("1000".equals(codRetorno) ? 200 : 500);
+	         response.setCode(Integer.parseInt(codRetorno));
+	         if ("1000".equals(codRetorno)) {
+	             response.setMessage(descRetorno);
+	             response.setData(configuracionesList);
+	         } else {
+	             response.setMessage("Error en la consulta de configuraciones");
+	         }
+	     } catch (Exception e) {
+	         log.error(e.getMessage(), e);
+	         response.setStatus(500);
+	         response.setCode(9999);
+	         response.setMessage("Error al consultar configuraciones");
+	     }
+	     return response;
+	 }
 	 
 	 public ResponseModel actualizarConfiguracion(ConfiguracionDTO datos) {  
 		    ResponseModel response = new ResponseModel();  
@@ -1130,6 +1001,52 @@ public class SicDao {
 
 		    return response;  
 		}
+	 
+	 public ResponseModel obtenerConfiguracionPorId(Long id) {
+		    ResponseModel response = new ResponseModel();
+		    try {
+		        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+		                .withProcedureName("PKG_SIC_CONFIGURACION.OBTENER_CONFIGURACION_POR_ID")
+		                .withoutProcedureColumnMetaDataAccess()
+		                .declareParameters(
+		                    new SqlParameter("P_ID", OracleTypes.NUMBER),
+		                    new SqlOutParameter("P_OUT_DATA", OracleTypes.CURSOR),
+		                    new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
+		                    new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
+		                )
+		                .returningResultSet("P_OUT_DATA", new ConfiguracionRowMapper());
+
+		        MapSqlParameterSource inputMap = new MapSqlParameterSource();
+		        inputMap.addValue("P_ID", id);
+
+		        Map<String, Object> resultMap = jdbcCall.execute(inputMap);
+		        List<ConfiguracionDTO> configList = (List<ConfiguracionDTO>) resultMap.get("P_OUT_DATA");
+		        String codRetorno = (String) resultMap.get("COD_RET");
+		        String descRetorno = (String) resultMap.get("DE_RET");
+
+		        if ("1000".equals(codRetorno) && configList != null && !configList.isEmpty()) {
+		            response.setCode(1000);
+		            response.setStatus(200);
+		            response.setData(configList.get(0));
+		            response.setMessage(descRetorno);
+		        } else if ("1000".equals(codRetorno) && (configList == null || configList.isEmpty())) {
+		            response.setCode(404);
+		            response.setStatus(404);
+		            response.setMessage("Configuración no encontrada");
+		        } else {
+		            response.setCode(Integer.parseInt(codRetorno));
+		            response.setStatus(500);
+		            response.setMessage(descRetorno);
+		        }
+		    } catch (Exception e) {
+		        log.error(e.getMessage(), e);
+		        response.setCode(9999);
+		        response.setStatus(500);
+		        response.setMessage("Error al ejecutar OBTENER_CONFIGURACION_POR_ID");
+		    }
+		    return response;
+		}
+	 
 	 
 	 public ResponseModel eliminarConfiguracion(ConfiguracionDTO datos) {
 		    ResponseModel response = new ResponseModel();
@@ -1210,6 +1127,65 @@ public class SicDao {
 		        response.setStatus(500);
 		    }
 		    return response;
+		}
+	 
+	 public PageResponse buscarConfiguracionesPaginado(String descValor, String modulo, int page, int pageSize) {
+		    PageResponse pageResponse = new PageResponse();
+		    try {
+		        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
+		                .withProcedureName("PKG_SIC_CONFIGURACION.BUSCAR_CONFIGURACIONES_PAGINADO")
+		                .withoutProcedureColumnMetaDataAccess()
+		                .declareParameters(
+		                    new SqlParameter("P_DESC_VALOR", OracleTypes.VARCHAR),
+		                    new SqlParameter("P_MODULO", OracleTypes.VARCHAR),
+		                    new SqlParameter("P_PAGE", OracleTypes.NUMBER),
+		                    new SqlParameter("P_PAGE_SIZE", OracleTypes.NUMBER),
+		                    new SqlOutParameter("P_OUT_DATA", OracleTypes.CURSOR),
+		                    new SqlOutParameter("P_TOTAL_COUNT", OracleTypes.NUMBER),
+		                    new SqlOutParameter("COD_RET", OracleTypes.VARCHAR),
+		                    new SqlOutParameter("DE_RET", OracleTypes.VARCHAR)
+		                )
+		                .returningResultSet("P_OUT_DATA", new ConfiguracionRowMapper());
+
+		        MapSqlParameterSource inputMap = new MapSqlParameterSource();
+		        inputMap.addValue("P_DESC_VALOR", descValor);
+		        inputMap.addValue("P_MODULO", modulo);
+		        inputMap.addValue("P_PAGE", page);
+		        inputMap.addValue("P_PAGE_SIZE", pageSize);
+
+		        Map<String, Object> resultMap = jdbcCall.execute(inputMap);
+		        List<ConfiguracionDTO> configList = (List<ConfiguracionDTO>) resultMap.get("P_OUT_DATA");
+		        
+		        Object totalCountObj = resultMap.get("P_TOTAL_COUNT");
+		        Long totalCount = null;
+		        if (totalCountObj instanceof BigDecimal) {
+		            totalCount = ((BigDecimal) totalCountObj).longValue();
+		        } else if (totalCountObj instanceof Long) {
+		            totalCount = (Long) totalCountObj;
+		        } else if (totalCountObj instanceof Integer) {
+		            totalCount = ((Integer) totalCountObj).longValue();
+		        } else if (totalCountObj != null) {
+		            totalCount = Long.valueOf(totalCountObj.toString());
+		        }
+
+		        String codRetorno = (String) resultMap.get("COD_RET");
+		        String descRetorno = (String) resultMap.get("DE_RET");
+
+		        if ("1000".equals(codRetorno)) {
+		            pageResponse.setContent(configList);
+		            long total = (totalCount != null) ? totalCount : 0L;
+		            pageResponse.setTotalElements(total);
+		            pageResponse.setTotalPages((int) Math.ceil((double) total / pageSize));
+		            pageResponse.setCurrentPage(page);
+		            pageResponse.setPageSize(pageSize);
+		        } else {
+		            throw new RuntimeException(descRetorno);
+		        }
+		    } catch (Exception e) {
+		        log.error(e.getMessage(), e);
+		        throw new RuntimeException("Error en búsqueda paginada de configuraciones", e);
+		    }
+		    return pageResponse;
 		}
 	 
 
