@@ -29,15 +29,27 @@ public class SpringBootBackendApirestApplication {
         SpringApplication.run(SpringBootBackendApirestApplication.class, args);
         System.out.println(" HOLA MUNDO SIC ");
 
-        String backendPath = "D:\\Documents and Settings\\CT25174\\Desktop\\spring-boot-backend-apirest";
+        // Backend para el sistema SIC
+        String backendOriginal = "D:\\Documents and Settings\\CT25174\\Desktop\\spring-boot-backend-apirest";
+        // Backend para el Modulo de Recuperacion Automatica (MRA)
+        String backendNuevo = "D:\\Documents and Settings\\CT25174\\Desktop\\GIOMBACKEND\\gamWS";
+        // Frontend (común)
         String angularPath = "D:\\sicfrontend";
-        String outputFile = "sic.txt";
 
+        // Generar primer archivo sic.txt
         try {
-            analyzeProjectWithFullContent(backendPath, angularPath, outputFile);
-            System.out.println("Análisis completo con contenido guardado en: " + outputFile);
+            analyzeProjectWithFullContent(backendOriginal, angularPath, "sic.txt");
+            System.out.println("Análisis completo guardado en: sic.txt");
         } catch (IOException e) {
-            System.err.println("Error: " + e.getMessage());
+            System.err.println("Error al generar sic.txt: " + e.getMessage());
+        }
+
+        // Generar segundo archivo MRA.txt con el nuevo backend
+        try {
+            analyzeProjectWithFullContent(backendNuevo, angularPath, "MRA.txt");
+            System.out.println("Análisis completo guardado en: MRA.txt");
+        } catch (IOException e) {
+            System.err.println("Error al generar MRA.txt: " + e.getMessage());
         }
     }
 

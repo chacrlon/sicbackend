@@ -53,7 +53,7 @@ public class ConfiguracionRestController {
     
     @GetMapping(value = "/buscarconfiguracionespaginado")
     public ResponseEntity<PageResponse> buscarConfiguracionesPaginado(
-            @RequestParam String descValor,
+            @RequestParam(required = false) String descValor,   // ← ahora opcional
             @RequestParam(required = false) String modulo,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
